@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#141a3a">
+  <meta name="robots" content="noindex">
+  <meta name="description" content="Tire ton Secret Santa au Bec.">
+  <title>Secret Santa au Bec</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@1,500;1,600&display=swap" rel="stylesheet">
+  <link rel="preload" as="image" href="accueil.jpg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Décor : photo + profondeur -->
+  <div class="scene" aria-hidden="true">
+    <div class="scene-blur"></div>
+    <div class="scene-depth" id="sceneDepth">
+      <img class="scene-img" src="accueil.jpg" alt="">
+    </div>
+    <div class="scene-vignette"></div>
+  </div>
+  <h1 class="sr-only">Secret Santa au Bec</h1>
+
+  <canvas id="snow" class="snow" aria-hidden="true"></canvas>
+
+  <button id="gearBtn" class="gear" type="button" aria-label="Paramètres (espace organisateur)" title="Paramètres">
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94a7.07 7.07 0 0 0 .05-.94 7.07 7.07 0 0 0-.05-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.49.42l-.36 2.54c-.59.24-1.13.56-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.66 8.84a.5.5 0 0 0 .12.64l2.03 1.58a7.4 7.4 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.3.6.22l2.39-.96c.5.38 1.04.7 1.63.94l.36 2.54c.05.24.25.42.49.42h3.84c.24 0 .45-.18.49-.42l.36-2.54c.59-.24 1.13-.56 1.63-.94l2.39.96c.22.08.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.6a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2Z"/></svg>
+  </button>
+
+  <main id="app" class="app">
+    <!-- Sans tirage dans l'URL -->
+    <p id="hint" class="hint" hidden>
+      <span class="hint-star" aria-hidden="true">✦</span>
+      Ouvre le lien que tu as reçu pour tirer ton Secret Santa
+    </p>
+
+    <!-- Lien invalide -->
+    <section id="invalid" class="glass panel" hidden>
+      <h2 class="panel-title">Oh oh…</h2>
+      <p class="panel-text">Ce lien semble incomplet ou abîmé. Vérifie que tu as bien copié le lien en entier, ou redemande-le à l'organisateur.</p>
+    </section>
+
+    <!-- Parcours invité -->
+    <section id="guest" class="glass panel" hidden aria-live="polite">
+      <p id="drawLabel" class="panel-kicker"></p>
+
+      <div class="step" data-step="who">
+        <h2 class="panel-title">Qui es-tu ?</h2>
+        <p class="panel-text">Choisis ton prénom dans la liste.</p>
+        <div id="guestPills" class="pills" role="list"></div>
+      </div>
+
+      <div class="step" data-step="confirm" hidden>
+        <h2 class="panel-title">Tu es bien <span id="confirmName" class="script-name"></span> ?</h2>
+        <div class="row-actions">
+          <button id="confirmYes" class="btn btn-gold" type="button">Oui, c'est moi</button>
+          <button id="confirmNo" class="btn btn-ghost" type="button">Non, revenir</button>
+        </div>
+      </div>
+
+      <div class="step" data-step="draw" hidden>
+        <h2 class="panel-title">Bonjour <span id="helloName" class="script-name"></span> ✨</h2>
+        <p class="panel-text">Le Père Noël a préparé une petite surprise rien que pour toi.</p>
+        <button id="drawBtn" class="btn btn-big" type="button">
+          <span class="btn-big-label">🎁 Tirer mon Secret Santa</span>
+        </button>
+        <button id="backToWho" class="link-btn" type="button">Ce n'est pas moi</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Animation et résultat -->
+  <section id="stage" class="stage" hidden aria-live="polite">
+    <div class="stage-backdrop"></div>
+    <div class="stage-burst" aria-hidden="true"><div class="rays"></div><div class="glow"></div></div>
+    <div class="stage-center">
+      <div class="gift" aria-hidden="true">
+        <div class="gift-lid"><span class="bow bow-l"></span><span class="bow bow-r"></span><span class="bow-knot"></span></div>
+        <div class="gift-box"></div>
+      </div>
+      <div class="card">
+        <div class="card-inner">
+          <div class="card-face card-front" aria-hidden="true"><span>✦</span></div>
+          <div class="card-face card-back">
+            <p class="card-lead">Tu offres un cadeau à…</p>
+            <p id="targetName" class="card-name"></p>
+            <div class="card-holly" aria-hidden="true">❦</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="stage-secret">Chut, c'est un secret ! 🤫</p>
+    <div class="stage-actions">
+      <button id="replayBtn" class="btn btn-ghost btn-small" type="button">↻ Revoir l'animation</button>
+    </div>
+  </section>
+  <canvas id="confetti" class="confetti" aria-hidden="true"></canvas>
+
+  <!-- Connexion admin -->
+  <div id="loginModal" class="modal" hidden>
+    <form id="loginForm" class="glass modal-card" role="dialog" aria-modal="true" aria-labelledby="loginTitle" autocomplete="off">
+      <button type="button" class="modal-close" data-close aria-label="Fermer">×</button>
+      <h2 id="loginTitle" class="panel-title">Espace organisateur</h2>
+      <p class="panel-text">Entre ta clé pour gérer les tirages.</p>
+      <label class="field">
+        <span class="sr-only">Clé admin</span>
+        <input id="loginKey" type="password" placeholder="Clé admin" required autocomplete="current-password">
+      </label>
+      <p id="loginError" class="form-error" hidden>Clé incorrecte.</p>
+      <button class="btn btn-gold btn-block" type="submit">Entrer</button>
+    </form>
+  </div>
+
+  <!-- Espace admin -->
+  <div id="admin" class="admin" hidden>
+    <div class="admin-wrap">
+      <header class="admin-head">
+        <h2 class="admin-title">Espace organisateur</h2>
+        <div class="admin-head-actions">
+          <button id="exportBtn" class="btn btn-ghost btn-small" type="button">Exporter</button>
+          <label class="btn btn-ghost btn-small" for="importFile">Importer</label>
+          <input id="importFile" type="file" accept="application/json,.json" hidden>
+          <button id="logoutBtn" class="btn btn-ghost btn-small" type="button">Déconnexion</button>
+          <button id="adminClose" class="modal-close static" type="button" aria-label="Fermer l'espace organisateur">×</button>
+        </div>
+      </header>
+
+      <section class="admin-block">
+        <div class="block-head">
+          <h3>Mes configurations</h3>
+          <span id="configCount" class="muted"></span>
+        </div>
+        <div id="configTabs" class="config-tabs" role="tablist"></div>
+        <form id="newConfigForm" class="inline-form">
+          <input id="newConfigName" type="text" maxlength="40" placeholder="Nouvelle configuration (ex. Famille)" aria-label="Nom de la nouvelle configuration">
+          <button class="btn btn-gold btn-small" type="submit">+ Créer</button>
+        </form>
+      </section>
+
+      <div id="configEmpty" class="admin-block empty" hidden>
+        <p>Crée ta première configuration pour commencer ✨</p>
+      </div>
+
+      <div id="configDetail" hidden>
+        <section class="admin-block">
+          <div class="block-head">
+            <h3>Configuration</h3>
+            <button id="deleteConfigBtn" class="link-btn danger" type="button">Supprimer</button>
+          </div>
+          <form id="renameForm" class="inline-form">
+            <input id="configName" type="text" maxlength="40" aria-label="Nom de la configuration" required>
+            <button class="btn btn-ghost btn-small" type="submit">Renommer</button>
+          </form>
+        </section>
+
+        <section class="admin-block">
+          <div class="block-head">
+            <h3>Invités</h3>
+            <span id="guestCount" class="muted"></span>
+          </div>
+          <form id="addGuestForm" class="inline-form">
+            <input id="newGuestName" type="text" maxlength="40" placeholder="Prénom de l'invité" aria-label="Prénom de l'invité" autocomplete="off">
+            <button class="btn btn-gold btn-small" type="submit">Ajouter</button>
+          </form>
+          <p id="guestError" class="form-error" hidden></p>
+          <ul id="guestList" class="guest-list"></ul>
+        </section>
+
+        <section class="admin-block">
+          <div class="block-head"><h3>Tirage</h3></div>
+          <button id="generateBtn" class="btn btn-big btn-block" type="button"><span class="btn-big-label">✨ Générer le tirage</span></button>
+          <p id="drawHelp" class="muted small"></p>
+          <div id="drawResult" hidden>
+            <p id="drawStale" class="warn" hidden>La liste des invités a changé depuis ce tirage : génère un nouveau tirage avant de partager.</p>
+            <label class="field">
+              <span class="field-label">Lien à partager</span>
+              <input id="shareLink" type="text" readonly>
+            </label>
+            <div class="row-actions left">
+              <button id="copyBtn" class="btn btn-gold btn-small" type="button">Copier le lien</button>
+              <a id="openLink" class="btn btn-ghost btn-small" target="_blank" rel="noopener">Ouvrir</a>
+            </div>
+            <p id="drawDate" class="muted small"></p>
+            <button id="revealBtn" class="link-btn subtle" type="button">Voir les attributions</button>
+            <div id="assignBox" class="assign-box" hidden>
+              <ul id="assignList" class="assign-list blurred" title="Clique pour révéler"></ul>
+              <p class="muted small">Clique sur la liste pour la révéler.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmation personnalisée -->
+  <div id="askModal" class="modal" hidden>
+    <div class="glass modal-card" role="alertdialog" aria-modal="true" aria-labelledby="askText">
+      <p id="askText" class="panel-text strong"></p>
+      <div class="row-actions">
+        <button id="askOk" class="btn btn-gold" type="button">Confirmer</button>
+        <button id="askCancel" class="btn btn-ghost" type="button">Annuler</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
